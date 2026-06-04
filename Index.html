@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Wiggle Buster</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family: 'Arial Rounded MT Bold', 'Helvetica Rounded', Arial, sans-serif;background:#fff8f0;-webkit-tap-highlight-color:transparent;overflow-x:hidden;}
+.root{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px;background:linear-gradient(160deg,#fff8f0 0%,#fdf4ff 100%);}
+.card{width:100%;max-width:380px;text-align:center;}
+@keyframes floatBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+@keyframes wigglePop{0%,100%{transform:scale(1) rotate(0deg)}25%{transform:scale(1.18) rotate(-8deg)}75%{transform:scale(1.18) rotate(8deg)}}
+@keyframes popIn{0%{transform:scale(0.5);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+@keyframes slideUp{from{transform:translateY(30px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes countPop{0%{transform:scale(1)}40%{transform:scale(1.4)}100%{transform:scale(1)}}
+@keyframes starSpin{0%{transform:scale(0) rotate(-180deg);opacity:0}60%{transform:scale(1.3) rotate(10deg)}100%{transform:scale(1) rotate(0deg);opacity:1}}
+@keyframes confettiFall{0%{transform:translateY(-20px) rotate(0deg);opacity:1}100%{transform:translateY(110vh) rotate(720deg);opacity:0}}
+.float{animation:floatBob 2s ease-in-out infinite;display:inline-block;}
+.slide-up{animation:slideUp 0.4s ease both;}
+.pop-in{animation:popIn 0.45s cubic-bezier(0.34,1.56,0.64,1) both;}
+.star-spin{animation:starSpin 0.6s cubic-bezier(0.34,1.56,0.64,1) both;}
+.tap-wiggle{animation:wigglePop 0.25s ease;}
+.count-pop{animation:countPop 0.25s ease;}
+.btn-primary{display:block;width:100%;padding:22px;border-radius:20px;border:none;background:linear-gradient(135deg,#f97316,#ec4899);color:white;font-size:26px;font-weight:900;font-family: 'Arial Rounded MT Bold', 'Helvetica Rounded', Arial, sans-serif;box-shadow:0 8px 28px rgba(249,115,22,0.38);cursor:pointer;transition:transform 0.1s ease;-webkit-tap-highlight-color:transparent;}
+.btn-primary:active{transform:scale(0.93);}
+.btn-ghost{display:inline-flex;align-items:center;gap:6px;padding:8px 18px;border-radius:12px;border:none;background:rgba(0,0,0,0.07);color:#6b7280;font-size:15px;font-weight:800;font-family: 'Arial Rounded MT Bold', 'Helvetica Rounded', Arial, sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.btn-ghost:active{background:rgba(0,0,0,0.15);}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:14px;font-size:13px;font-weight:800;cursor:pointer;transition:transform 0.1s;border:none;-webkit-tap-highlight-color:transparent;}
+.pill:active{transform:scale(0.9);}
+.tap-circle{width:210px;height:210px;border-radius:50%;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;margin:0 auto;transition:transform 0.1s ease;-webkit-tap-highlight-color:transparent;}
+.tap-circle:active{transform:scale(0.88)!important;}
+.progress-track{width:100%;height:18px;border-radius:999px;background:rgba(0,0,0,0.08);overflow:hidden;}
+.progress-fill{height:100%;border-radius:999px;transition:width 0.3s cubic-bezier(0.34,1.56,0.64,1);}
+.confetti-piece{position:fixed;top:0;pointer-events:none;z-index:1000;}
+#confetti-container{position:fixed;inset:0;pointer-events:none;z-index:1000;overflow:hidden;}
+</style>
+</head>
+<body>
+<div id="confetti-container"></div>
+<div class="root">
+  <div class="card" id="app"></div>
+</div>
+
+<script>
+const MOVES = [
+  {id:1,emoji:"🐸",name:"Frog Jumps",instruction:"Jump like a frog!",reps:10,color:"#16a34a",bg:"#dcfce7",light:"#bbf7d0"},
+  {id:2,emoji:"⭐",name:"Star Jumps",instruction:"Jump and spread your arms and legs!",reps:10,color:"#d97706",bg:"#fef9c3",light:"#fde68a"},
+  {id:3,emoji:"🐻",name:"Bear Crawl",instruction:"Crawl on all fours like a bear!",reps:8,color:"#92400e",bg:"#fef3c7",light:"#fde68a"},
+  {id:4,emoji:"🦩",name:"Flamingo Stand",instruction:"Stand on one leg and count to 10!",reps:10,color:"#be185d",bg:"#fce7f3",light:"#fbcfe8"},
+  {id:5,emoji:"🐍",name:"Snake Wiggle",instruction:"Lie down and wiggle like a snake!",reps:15,color:"#7c3aed",bg:"#ede9fe",light:"#ddd6fe"},
+  {id:6,emoji:"🦁",name:"Lion Stomp",instruction:"Stomp your feet loud like a big lion!",reps:20,color:"#c2410c",bg:"#ffedd5",light:"#fed7aa"},
+  {id:7,emoji:"🐧",name:"Penguin Walk",instruction:"Arms glued to your sides — waddle!",reps:10,color:"#0369a1",bg:"#e0f2fe",light:"#bae6fd"},
+  {id:8,emoji:"🦋",name:"Butterfly Wings",instruction:"Flap your arms up and down!",reps:15,color:"#a21caf",bg:"#fae8ff",light:"#f0abfc"},
+  {id:9,emoji:"🚀",name:"Rocket Launch",instruction:"Crouch down tiny... then JUMP UP high!",reps:8,color:"#4338ca",bg:"#eef2ff",light:"#c7d2fe"},
+  {id:10,emoji:"🌊",name:"Wave Arms",instruction:"Make your arms flow like big waves!",reps:10,color:"#0891b2",bg:"#cffafe",light:"#a5f3fc"},
+  {id:11,emoji:"🐊",name:"Croc Snap",instruction:"Clap your arms like a crocodile mouth!",reps:12,color:"#15803d",bg:"#dcfce7",light:"#bbf7d0"},
+  {id:12,emoji:"🐘",name:"Elephant Trunk",instruction:"Swing your arms like a big trunk!",reps:10,color:"#374151",bg:"#f3f4f6",light:"#e5e7eb"},
+];
+const CONFETTI_COLORS=["#f59e0b","#22c55e","#ec4899","#6366f1","#f97316","#0ea5e9","#a855f7"];
+
+let state = { screen:"home", move:null, count:0, stars:0 };
+
+function ri(a,b){return Math.floor(Math.random()*(b-a+1))+a;}
+
+function launchConfetti(){
+  const c=document.getElementById("confetti-container");
+  c.innerHTML="";
+  for(let i=0;i<55;i++){
+    const d=document.createElement("div");
+    const size=ri(8,16);
+    d.style.cssText=`position:absolute;left:${ri(0,100)}%;top:0;width:${size}px;height:${size}px;background:${CONFETTI_COLORS[ri(0,CONFETTI_COLORS.length-1)]};border-radius:${i%3===0?"50%":"2px"};transform:rotate(${ri(0,360)}deg);animation:confettiFall ${(1.2+Math.random()*0.8).toFixed(2)}s ease-in ${(Math.random()*0.8).toFixed(2)}s both;`;
+    c.appendChild(d);
+  }
+  setTimeout(()=>{c.innerHTML="";},3000);
+}
+
+function pickMove(specific){
+  state.move = specific || MOVES[ri(0,MOVES.length-1)];
+  state.count = 0;
+  state.screen = "move";
+  render();
+}
+
+function handleTap(){
+  const btn = document.getElementById("tapBtn");
+  if(btn){ btn.classList.remove("tap-wiggle"); void btn.offsetWidth; btn.classList.add("tap-wiggle"); }
+  state.count++;
+  if(state.count >= state.move.reps){
+    state.stars++;
+    launchConfetti();
+    setTimeout(()=>{ state.screen="done"; render(); }, 2200);
+  }
+  renderCount();
+  renderProgress();
+  renderRemaining();
+}
+
+function renderCount(){
+  const el=document.getElementById("countNum");
+  if(!el) return;
+  el.textContent=state.count;
+  el.classList.remove("count-pop"); void el.offsetWidth; el.classList.add("count-pop");
+}
+function renderProgress(){
+  const el=document.getElementById("progressFill");
+  if(!el||!state.move) return;
+  const pct=Math.min((state.count/state.move.reps)*100,100);
+  el.style.width=pct+"%";
+}
+function renderRemaining(){
+  const el=document.getElementById("remaining");
+  if(!el||!state.move) return;
+  const r=state.move.reps-state.count;
+  el.textContent = r>1?`${r} to go — keep it up! 💪` : r===1?"One more! 🔥" : "Amazing!! 🎉";
+}
+
+function render(){
+  const app=document.getElementById("app");
+  const {screen,move,stars}=state;
+
+  if(screen==="home"){
+    app.innerHTML=`
+      <div class="slide-up">
+        ${stars>0?`<div style="display:inline-flex;align-items:center;gap:6px;background:#fef9c3;border-radius:14px;padding:6px 14px;font-size:14px;font-weight:900;color:#92400e;margin-bottom:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08)">⭐ ${stars} ${stars===1?"move":"moves"} done today!</div>`:""}
+        <div style="font-size:88px;margin-bottom:4px" class="float">🐛</div>
+        <h1 style="font-size:46px;font-weight:900;color:#1e1b4b;line-height:1.05;margin-bottom:10px">Wiggle<br><span style="color:#f97316">Buster!</span></h1>
+        <p style="font-size:17px;font-weight:700;color:#9ca3af;margin-bottom:36px">Let's shake out those wiggles! 🎉</p>
+        <button class="btn-primary" id="goBtn">Let's GO! 🚀</button>
+        <p style="font-size:13px;font-weight:800;color:#d1d5db;margin:28px 0 12px;text-transform:uppercase;letter-spacing:0.08em">Or pick a move</p>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">
+          ${MOVES.map(m=>`<button class="pill" data-id="${m.id}" style="background:${m.bg};color:${m.color}">${m.emoji} ${m.name}</button>`).join("")}
+        </div>
+      </div>`;
+    document.getElementById("goBtn").onclick=()=>pickMove();
+    document.querySelectorAll(".pill").forEach(btn=>{
+      btn.onclick=()=>{ const m=MOVES.find(x=>x.id==btn.dataset.id); if(m) pickMove(m); };
+    });
+  }
+
+  else if(screen==="move" && move){
+    const pct=Math.min((state.count/move.reps)*100,100);
+    const rem=move.reps-state.count;
+    const remText=rem>1?`${rem} to go — keep it up! 💪`:rem===1?"One more! 🔥":"Amazing!! 🎉";
+    app.innerHTML=`
+      <div class="slide-up">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+          <button class="btn-ghost" id="backBtn">← Back</button>
+          ${stars>0?`<span style="font-size:13px;font-weight:900;color:#d97706">⭐ ${stars} done</span>`:""}
+        </div>
+        <h2 style="font-size:32px;font-weight:900;color:#1e1b4b;margin-bottom:6px">${move.name}</h2>
+        <p style="font-size:16px;font-weight:700;color:#6b7280;margin-bottom:32px;line-height:1.4">${move.instruction}</p>
+        <button class="tap-circle" id="tapBtn" style="background:linear-gradient(145deg,${move.color},${move.color}bb);box-shadow:0 14px 44px ${move.color}50">
+          <span style="font-size:72px;line-height:1">${move.emoji}</span>
+          <span style="font-size:13px;font-weight:900;color:rgba(255,255,255,0.85);text-transform:uppercase;letter-spacing:0.1em">TAP!</span>
+        </button>
+        <div style="margin:28px 0 6px">
+          <span id="countNum" class="count-pop" style="display:inline-block;font-size:72px;font-weight:900;color:${move.color};line-height:1">${state.count}</span>
+          <span style="font-size:26px;font-weight:700;color:#d1d5db"> / ${move.reps}</span>
+        </div>
+        <p id="remaining" style="font-size:14px;font-weight:800;color:#9ca3af;margin-bottom:20px">${remText}</p>
+        <div class="progress-track" style="margin-bottom:24px">
+          <div id="progressFill" class="progress-fill" style="width:${pct}%;background:linear-gradient(90deg,${move.light},${move.color})"></div>
+        </div>
+        <button class="btn-ghost" id="skipBtn" style="margin:0 auto;display:flex">Try a different move →</button>
+      </div>`;
+    document.getElementById("tapBtn").onclick=handleTap;
+    document.getElementById("backBtn").onclick=()=>{state.screen="home";render();};
+    document.getElementById("skipBtn").onclick=()=>pickMove();
+  }
+
+  else if(screen==="done" && move){
+    const starsHtml=Array.from({length:Math.min(stars,5)},(_,i)=>`<span class="star-spin" style="display:inline-block;font-size:32px;animation-delay:${i*0.1}s">⭐</span>`).join("");
+    app.innerHTML=`
+      <div class="pop-in" style="text-align:center">
+        <div style="font-size:90px" class="float">🏆</div>
+        <h2 style="font-size:40px;font-weight:900;color:#1e1b4b;line-height:1.1;margin:12px 0 8px">You did it!</h2>
+        <p style="font-size:18px;font-weight:700;color:#6b7280;margin-bottom:8px">${move.reps} ${move.name} — crushed it! 🎉</p>
+        <div style="margin:16px 0 32px">${starsHtml}</div>
+        <p style="font-size:15px;font-weight:800;color:#a3e635;background:#1a2e05;border-radius:14px;padding:10px 20px;margin-bottom:28px;display:inline-block">Wiggles = GONE. Time to focus! 🧠</p>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <button class="btn-primary" id="moreBtn">One More! 🔥</button>
+          <button class="btn-ghost" id="homeBtn" style="margin:0 auto">Back to Home</button>
+        </div>
+      </div>`;
+    document.getElementById("moreBtn").onclick=()=>pickMove();
+    document.getElementById("homeBtn").onclick=()=>{state.screen="home";render();};
+  }
+}
+
+render();
+</script>
+</body>
+</html>
